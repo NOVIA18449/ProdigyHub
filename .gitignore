@@ -1,0 +1,44 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+*.lock.bak
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Android build outputs
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Laravel secrets and generated files
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
+/backend/vendor/
+/backend/node_modules/
+/backend/public/build/
+/backend/storage/*.key
+/backend/storage/logs/*.log
+/backend/bootstrap/cache/*.php
+/backend/database/*.sqlite
+/backend/database/*.sqlite-*
+
+# General logs and temporary files
+*.log
+*.tmp
+*.swp
+
+# Local machine configuration
+local.properties
+*.iml
+.flutter-plugins-dependencies
