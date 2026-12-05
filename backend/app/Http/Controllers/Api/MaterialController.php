@@ -1,0 +1,15 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\{Material,User};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+class MaterialController extends Controller {
+ public function index(Request $r){$u=$r->user();$q=Material::query()->latest();if($u->role==='instructor')$q->where('instructor_id',$u->id);elseif($u->role==='student')$q->where('course_id',$u->course_id)->where('status','published');else{$ids=$u->children()->pluck('course_id');$q->whereIn('course_id',$ids)->where('status','published');}return $q->get();}
+ public function store(Request $r){$u=$r->user();abort_unless($u->role==='instructor',403);$d=$r->validate(['title'=>'required|string|max:160','description'=>'nullable|string','file'=>'required|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,jpg,jpeg,png,mp3,wav,mp4','status'=>'nullable|in:draft,published']);$file=$d['file'];$path=$file->store('materials/'.$u->course_id,'public');return Material::create(['course_id'=>$u->course_id,'instructor_id'=>$u->id,'title'=>$d['title'],'description'=>$d['description']??null,'original_name'=>$file->getClientOriginalName(),'file_path'=>$path,'mime_type'=>$file->getMimeType(),'file_size'=>$file->getSize(),'status'=>$d['status']??'draft','published_at'=>($d['status']??'draft')==='published'?now():null]);}
+ public function show(Request $r,Material $material){$this->canView($r,$material);return $material;}
+ public function update(Request $r,Material $material){abort_unless($r->user()->role==='instructor'&&$material->instructor_id===$r->user()->id,403);$d=$r->validate(['title'=>'sometimes|string|max:160','description'=>'nullable|string','status'=>'sometimes|in:draft,published','file'=>'sometimes|file|max:51200|mimes:pdf,doc,docx,ppt,pptx,jpg,jpeg,png,mp3,wav,mp4']);if(isset($d['file'])){Storage::disk('public')->delete($material->file_path);$f=$d['file'];$material->file_path=$f->store('materials/'.$material->course_id,'public');$material->original_name=$f->getClientOriginalName();$material->mime_type=$f->getMimeType();$material->file_size=$f->getSize();unset($d['file']);}if(($d['status']??null)==='published')$d['published_at']=$material->published_at??now();$material->update($d);return $material->refresh();}
+ public function destroy(Request $r,Material $material){abort_unless($r->user()->role==='instructor'&&$material->instructor_id===$r->user()->id,403);Storage::disk('public')->delete($material->file_path);$material->delete();return response()->noContent();}
+ public function download(Request $r,Material $material){$this->canView($r,$material);abort_unless(Storage::disk('public')->exists($material->file_path),404);return Storage::disk('public')->download($material->file_path,$material->original_name);}
+ private function canView($r,$m){$u=$r->user();$ok=($u->role==='instructor'&&$m->instructor_id===$u->id)||($u->role==='student'&&$u->course_id===$m->course_id&&$m->status==='published')||($u->role==='parent'&&$m->status==='published'&&$u->children()->where('course_id',$m->course_id)->exists());abort_unless($ok,403);}
+}
